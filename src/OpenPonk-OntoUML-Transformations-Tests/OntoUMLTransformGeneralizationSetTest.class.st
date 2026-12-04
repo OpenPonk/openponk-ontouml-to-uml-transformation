@@ -333,7 +333,7 @@ OntoUMLTransformGeneralizationSetTest >> testTransformWithGenSelectionCreatesCom
 	copiedAttr := combinedClass ownedAttributes detect: [ :each | each name = 'gpa' ].
 	self deny: copiedAttr identicalTo: studentAttr.
 	self assert: copiedAttr owningClass identicalTo: combinedClass.
-	self assert: copiedAttr owner identicalTo: nil.
+	self assert: copiedAttr owner identicalTo: combinedClass.
 	self assert: copiedAttr isStatic description: 'Combined attribute must preserve isStatic'.
 	self assert: copiedAttr isReadOnly description: 'Combined attribute must preserve isReadOnly'.
 	self assert: copiedAttr isDerived description: 'Combined attribute must preserve isDerived'.
