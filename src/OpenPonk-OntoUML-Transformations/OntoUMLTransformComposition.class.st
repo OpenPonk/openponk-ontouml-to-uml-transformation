@@ -12,42 +12,23 @@ Class {
 { #category : 'transforming' }
 OntoUMLTransformComposition >> createComposition [
 
-	| composition |
+	| composition transformedGeneral transformedSpecific |
 	composition := OPUMLAssociation new.
 	composition name: transformer name.
-
+	transformedGeneral := controller getTransformedElementFrom: transformed general.
+	transformedSpecific := controller getTransformedElementFrom: transformed specific.
 	composition memberEnds add: (self
 			 createCompositionEndFor: composition
-			 withEndType: transformed general
-			 withOpposingEnd: transformed specific
+			 withEndType: transformedGeneral
+			 withOpposingEnd: transformedSpecific
 			 navigable: false).
 	composition memberEnds add: (self
 			 createCompositionEndFor: composition
-			 withEndType: transformed specific
-			 withOpposingEnd: transformed general
+			 withEndType: transformedSpecific
+			 withOpposingEnd: transformedGeneral
 			 navigable: true).
-			
 	self validateAssociation: composition.
-	
 	^ composition
-]
-
-{ #category : 'transforming' }
-OntoUMLTransformComposition >> createCompositionEndFor: aComposition withEndType: anEndType withOpposingEnd: aOpposingEndType navigable: isNavigable [
-
-	| property |
-	property := OPUMLProperty new.
-	property
-		name: '';
-		lowerValue: (OPUMLLiteralInteger new value: 1);
-		upperValue: (OPUMLLiteralInteger new value: 1);
-		type: (controller getTransformedElementFrom: anEndType).
-
-	isNavigable
-		ifTrue: [ property owningClass: (controller getTransformedElementFrom: aOpposingEndType) ]
-		ifFalse: [ property owningAssociation: aComposition ].
-
-	^ property
 ]
 
 { #category : 'transforming' }

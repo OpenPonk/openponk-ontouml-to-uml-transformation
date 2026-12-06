@@ -22,9 +22,10 @@ OntoUMLTransformer class >> defaultTransformation [
 ]
 
 { #category : 'transforming' }
-OntoUMLTransformer class >> getTransformation: aSelector [
+OntoUMLTransformer class >> getTransformation: anObject [
+
 	transformationIndex ifNil: [ self initializeTransformationIndex ].
-	^ transformationIndex at: aSelector ifAbsent: [ self defaultTransformation. ].
+	^ transformationIndex at: (self transformationKeyFor: anObject) ifAbsent: [ self defaultTransformation ]
 ]
 
 { #category : 'transforming' }
@@ -39,6 +40,12 @@ OntoUMLTransformer class >> transform: aTransformed withController: aController 
 	instance transformed: aTransformed;
 		controller: aController.
 	^ instance transform.
+]
+
+{ #category : 'transforming' }
+OntoUMLTransformer class >> transformationKeyFor: anObject [
+
+	^ OntoUMLModelQuery getStereotypeClass: anObject
 ]
 
 { #category : 'accessing' }

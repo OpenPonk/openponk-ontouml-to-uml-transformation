@@ -15,13 +15,6 @@ OntoUMLGeneralizationTransformer class >> defaultTransformation [
 ]
 
 { #category : 'transforming' }
-OntoUMLGeneralizationTransformer class >> getTransformation: aClass [
-	| stereotypeClass |
-	stereotypeClass := OntoUMLModelQuery getStereotypeClass: aClass.
-	^ super getTransformation: stereotypeClass.
-]
-
-{ #category : 'transforming' }
 OntoUMLGeneralizationTransformer class >> initializeTransformationIndex [
 
 	transformationIndex := Dictionary new.

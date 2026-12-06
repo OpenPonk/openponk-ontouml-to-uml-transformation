@@ -15,14 +15,6 @@ OntoUMLAssociationTransformer class >> defaultTransformation [
 ]
 
 { #category : 'transforming' }
-OntoUMLAssociationTransformer class >> getTransformation: anAssociation [
-
-	| stereotypeClass |
-	stereotypeClass := OntoUMLModelQuery getStereotypeClass: anAssociation.
-	^ super getTransformation: stereotypeClass
-]
-
-{ #category : 'transforming' }
 OntoUMLAssociationTransformer class >> initializeTransformationIndex [
 
 	transformationIndex := Dictionary new.

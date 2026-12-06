@@ -15,13 +15,6 @@ OntoUMLClassTransformer class >> defaultTransformation [
 ]
 
 { #category : 'transforming' }
-OntoUMLClassTransformer class >> getTransformation: aClass [
-	| stereotypeClass |
-	stereotypeClass := OntoUMLModelQuery getStereotypeClass: aClass.
-	^ super getTransformation: stereotypeClass.
-]
-
-{ #category : 'transforming' }
 OntoUMLClassTransformer class >> initializeTransformationIndex [
 	transformationIndex := Dictionary new.
 	"Currently there are no class specific transformations."

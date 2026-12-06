@@ -114,6 +114,22 @@ OntoUMLTransformation >> copyProperty: aProperty for: aEntity [
 ]
 
 { #category : 'transforming' }
+OntoUMLTransformation >> createCompositionEndFor: aComposition withEndType: anEndType withOpposingEnd: anOpposingEndType navigable: isNavigable [
+
+	| property |
+	property := OPUMLProperty new.
+	property
+		name: '';
+		lowerValue: (OPUMLLiteralInteger new value: 1);
+		upperValue: (OPUMLLiteralInteger new value: 1);
+		type: anEndType.
+	isNavigable
+		ifTrue: [ property owningClass: anOpposingEndType ]
+		ifFalse: [ property owningAssociation: aComposition ].
+	^ property
+]
+
+{ #category : 'transforming' }
 OntoUMLTransformation >> transform [
 	^ self subclassResponsibility.
 ]

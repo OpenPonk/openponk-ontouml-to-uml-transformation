@@ -31,32 +31,15 @@ OntoUMLGeneralizationSetTransformer class >> generalizationSetGroups [
 { #category : 'transforming' }
 OntoUMLGeneralizationSetTransformer class >> initializeTransformationIndex [
 
+	| compositionTransformation |
 	transformationIndex := Dictionary new.
-	transformationIndex add: 'Phase' -> [ :generalizations :controller :transformer |
-		OntoUMLTransformGeneralizationSet
-			transformAsComposition: generalizations
-			withController: controller
-			withTransformer: transformer ].
-	transformationIndex add: 'Role' -> [ :generalizations :controller :transformer |
-		OntoUMLTransformGeneralizationSet
-			transformAsComposition: generalizations
-			withController: controller
-			withTransformer: transformer ].
-	transformationIndex add: 'PhaseMixin' -> [ :generalizations :controller :transformer |
-		OntoUMLTransformGeneralizationSet
-			transformAsComposition: generalizations
-			withController: controller
-			withTransformer: transformer ].
-	transformationIndex add: 'RoleMixin' -> [ :generalizations :controller :transformer |
-		OntoUMLTransformGeneralizationSet
-			transformAsComposition: generalizations
-			withController: controller
-			withTransformer: transformer ].
-	transformationIndex add: 'Mixin' -> [ :generalizations :controller :transformer |
-		OntoUMLTransformGeneralizationSet
-			transformAsComposition: generalizations
-			withController: controller
-			withTransformer: transformer ]
+	compositionTransformation := [ :generalizations :controller :transformer |
+	                             OntoUMLTransformGeneralizationSet
+		                             transformAsComposition: generalizations
+		                             withController: controller
+		                             withTransformer: transformer ].
+	#( 'Phase' 'Role' 'PhaseMixin' 'RoleMixin' 'Mixin' ) do: [ :eachGroup |
+		transformationIndex at: eachGroup put: compositionTransformation ]
 ]
 
 { #category : 'accessing' }
@@ -69,6 +52,12 @@ OntoUMLGeneralizationSetTransformer class >> savedTransformation [
 OntoUMLGeneralizationSetTransformer class >> savedTransformation: anObject [
 
 	savedTransformation := anObject
+]
+
+{ #category : 'transforming' }
+OntoUMLGeneralizationSetTransformer class >> transformationKeyFor: aGroupName [
+
+	^ aGroupName
 ]
 
 { #category : 'accessing' }
