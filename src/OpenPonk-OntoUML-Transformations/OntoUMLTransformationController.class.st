@@ -39,6 +39,12 @@ OntoUMLTransformationController >> getTransformedElementFrom: aOriginalElement [
 	^ transformedElements at: aOriginalElement
 ]
 
+{ #category : 'testing' }
+OntoUMLTransformationController >> hasTransformedElementFor: aOriginalElement [
+
+	^ transformedElements includesKey: aOriginalElement
+]
+
 { #category : 'initialization' }
 OntoUMLTransformationController >> initialize [
 
@@ -77,8 +83,12 @@ OntoUMLTransformationController >> transform [
 { #category : 'private - transforming' }
 OntoUMLTransformationController >> transformAssociations [
 
-	(OntoUMLModelQuery getAssociationsFrom: originalModel) do: [ :association |
-		OntoUMLAssociationTransformer transform: association withController: self ]
+	| sortedAssociations |
+	sortedAssociations := OPDependencyTopologicalSorter
+		                      sort: (OntoUMLModelQuery getAssociationsFrom: originalModel)
+		                      byDependencies: [ :eachAssociation | eachAssociation memberEnds collect: #type ]
+		                      tieBreaker: [ :eachAssociation | 0 ].
+	sortedAssociations do: [ :eachAssociation | OntoUMLAssociationTransformer transform: eachAssociation withController: self ]
 ]
 
 { #category : 'private - transforming' }

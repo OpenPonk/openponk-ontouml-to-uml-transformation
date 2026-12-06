@@ -24,12 +24,16 @@ OntoUMLAssociationTransformer class >> getTransformation: anAssociation [
 
 { #category : 'transforming' }
 OntoUMLAssociationTransformer class >> initializeTransformationIndex [
+
 	transformationIndex := Dictionary new.
-	transformationIndex add: (OntoUMLSubQuantityOf -> OntoUMLTransformSubQuantityOf).
+	transformationIndex add: OntoUMLSubQuantityOf -> OntoUMLTransformSubQuantityOf.
+	transformationIndex add: OntoUMLDerivation -> OntoUMLTransformDerivation
 ]
 
 { #category : 'transforming' }
 OntoUMLAssociationTransformer >> transform [
-	transformed  memberEnds first type = transformed memberEnds second type ifTrue: [ ^nil. ].
-	^ (self class getTransformation: transformed) transform: transformed withController: controller withTransformer: self.
+
+	transformed memberEnds first type = transformed memberEnds second type ifTrue: [ ^ nil ].
+	(transformed memberEnds allSatisfy: [ :eachEnd | controller hasTransformedElementFor: eachEnd type ]) ifFalse: [ ^ nil ].
+	^ (self class getTransformation: transformed) transform: transformed withController: controller withTransformer: self
 ]

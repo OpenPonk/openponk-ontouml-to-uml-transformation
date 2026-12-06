@@ -132,6 +132,120 @@ OntoUMLTransformationControllerTest >> testInitializationCreatesEmptyTransformed
 ]
 
 { #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformModelOmitsDerivationInBothPackageOrders [
+
+	| buildAndTransform normalResult reversedResult |
+	buildAndTransform := [ :derivationFirst |
+		                     | sourcePackage relatorClass endurantA endurantB mediationA mediationB material derivation |
+		                     sourcePackage := OPUMLPackage new name: 'Relator OntoUML'.
+		                     relatorClass := self newStereotypedClassNamed: 'Relator' stereotype: OntoUMLRelator new.
+		                     endurantA := self newStereotypedClassNamed: 'EndurantA' stereotype: OntoUMLKind new.
+		                     endurantB := self newStereotypedClassNamed: 'EndurantB' stereotype: OntoUMLKind new.
+		                     mediationA := (self createAssociationFrom: relatorClass to: endurantA with: OntoUMLMediation new)
+			                                   name: 'mediationA';
+			                                   yourself.
+		                     mediationB := (self createAssociationFrom: relatorClass to: endurantB with: OntoUMLMediation new)
+			                                   name: 'mediationB';
+			                                   yourself.
+		                     material := (self createAssociationFrom: endurantA to: endurantB with: OntoUMLMaterial new)
+			                                 name: 'material';
+			                                 yourself.
+		                     derivation := (self createAssociationFrom: relatorClass to: material with: OntoUMLDerivation new)
+			                                   name: 'derivation';
+			                                   yourself.
+		                     sourcePackage packagedElements addAll: (derivationFirst
+				                      ifTrue: [
+						                      {
+							                      relatorClass.
+							                      endurantA.
+							                      endurantB.
+							                      derivation.
+							                      mediationA.
+							                      mediationB.
+							                      material } ]
+				                      ifFalse: [
+						                      {
+							                      relatorClass.
+							                      endurantA.
+							                      endurantB.
+							                      mediationA.
+							                      mediationB.
+							                      material.
+							                      derivation } ]).
+		                     OntoUMLTransformationController transformModel: sourcePackage ].
+
+	normalResult := buildAndTransform value: false.
+	reversedResult := buildAndTransform value: true.
+	{
+		normalResult.
+		reversedResult } do: [ :eachResult |
+			| transformedClasses transformedAssociations |
+			transformedClasses := eachResult packagedElements select: [ :each | each isKindOf: OPUMLClass ].
+			transformedAssociations := eachResult packagedElements select: [ :each | each isKindOf: OPUMLAssociation ].
+			self assertCollection: (transformedClasses collect: #name) hasSameElements: #( 'Relator' 'EndurantA' 'EndurantB' ).
+			self assertCollection: (transformedAssociations collect: #name) hasSameElements: #( 'mediationA' 'mediationB' 'material' ).
+			self assertEmpty: (self collectValidationWarningsIn: eachResult) ]
+]
+
+{ #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformModelSkipsAssociationTargetingSkippedSelfAssociation [
+
+	| sourcePackage relatorClass personClass selfMaterial linkToSelfMaterial resultModel transformedAssociations |
+	sourcePackage := OPUMLPackage new name: 'Skipped Target'.
+	relatorClass := self newStereotypedClassNamed: 'Marriage' stereotype: OntoUMLRelator new.
+	personClass := self newStereotypedClassNamed: 'Person' stereotype: OntoUMLKind new.
+	selfMaterial := (self createAssociationFrom: personClass to: personClass with: OntoUMLMaterial new)
+		                name: 'marriedTo';
+		                yourself.
+	linkToSelfMaterial := (self createAssociationFrom: relatorClass to: selfMaterial)
+		                      name: 'aboutMarriage';
+		                      yourself.
+	sourcePackage packagedElements addAll: {
+			relatorClass.
+			personClass.
+			selfMaterial.
+			linkToSelfMaterial }.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+	transformedAssociations := resultModel packagedElements select: [ :each | each isKindOf: OPUMLAssociation ].
+	self assertEmpty: transformedAssociations.
+	self assertEmpty: (self collectValidationWarningsIn: resultModel)
+]
+
+{ #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformModelTransformsAssociationTargetingAssociationRegardlessOfOrder [
+
+	| sourcePackage relatorClass endurantA endurantB material linkToMaterial resultModel transformedAssociations transformedMaterial transformedLink |
+	sourcePackage := OPUMLPackage new name: 'Association Target Order'.
+	relatorClass := self newStereotypedClassNamed: 'Relator' stereotype: OntoUMLKind new.
+	endurantA := self newStereotypedClassNamed: 'EndurantA' stereotype: OntoUMLKind new.
+	endurantB := self newStereotypedClassNamed: 'EndurantB' stereotype: OntoUMLKind new.
+	material := (self createAssociationFrom: endurantA to: endurantB with: OntoUMLMaterial new)
+		            name: 'material';
+		            yourself.
+	linkToMaterial := (self createAssociationFrom: relatorClass to: material)
+		                  name: 'linkToMaterial';
+		                  yourself.
+	linkToMaterial navigableOwnedEnds add: linkToMaterial memberEnds first.
+	sourcePackage packagedElements addAll: {
+			relatorClass.
+			endurantA.
+			endurantB.
+			linkToMaterial.
+			material }.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+	transformedAssociations := resultModel packagedElements select: [ :each | each isKindOf: OPUMLAssociation ].
+	self assertCollection: (transformedAssociations collect: #name) hasSameElements: #( 'material' 'linkToMaterial' ).
+	transformedMaterial := transformedAssociations detect: [ :each | each name = 'material' ].
+	transformedLink := transformedAssociations detect: [ :each | each name = 'linkToMaterial' ].
+	self assert: transformedLink memberEnds second type identicalTo: transformedMaterial.
+	self assert: transformedLink navigableOwnedEnds size equals: 1.
+	self assert: transformedLink navigableOwnedEnds first identicalTo: transformedLink memberEnds first.
+	self assertEmpty: (self collectValidationWarningsIn: resultModel)
+]
+
+{ #category : 'tests' }
 OntoUMLTransformationControllerTest >> testTransformModelTransformsFullOntoUMLPackage [
 
 	| sourcePackage resultModel transformedClasses transformedAssociations transformedGeneralizations personClass |

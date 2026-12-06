@@ -56,7 +56,9 @@ OntoUMLTransformAssociation >> transformAssociationEnd: aAssociationEnd forAssoc
 		aggregation: aAssociationEnd aggregation.
 
 	aAssociationEnd owningClass
-		ifNil: [ property owningAssociation: aAssociation ]
+		ifNil: [
+				property owningAssociation: aAssociation.
+				(transformed navigableOwnedEnds includes: aAssociationEnd) ifTrue: [ aAssociation navigableOwnedEnds add: property ] ]
 		ifNotNil: [ "isNavigable" property owningClass: (controller getTransformedElementFrom: aAssociationEnd owningClass) ].
 	^ property
 ]

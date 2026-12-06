@@ -139,3 +139,39 @@ OntoUMLTransformAssociationTest >> testTransformAddsAssociationAndCopiesNavigabl
 	self assert: nonNavigableEnd owningAssociation identicalTo: resultAssociation.
 	self assert: nonNavigableEnd owningClass identicalTo: nil
 ]
+
+{ #category : 'tests' }
+OntoUMLTransformAssociationTest >> testTransformPreservesNavigableOwnedEndForAssociationTypedOpposite [
+
+	| controller relatorClass targetAssociation transformedRelator transformedTarget association relatorEnd targetEnd resultAssociation |
+	controller := OntoUMLTransformationController new.
+	relatorClass := OPUMLClass new name: 'Relator'.
+	targetAssociation := OPUMLAssociation new name: 'Material'.
+	transformedRelator := OPUMLClass new name: 'Relator'.
+	transformedTarget := OPUMLAssociation new name: 'Material'.
+	controller addTransformationLinkBetween: relatorClass and: transformedRelator.
+	controller addTransformationLinkBetween: targetAssociation and: transformedTarget.
+
+	association := OPUMLAssociation new name: 'Link'.
+	relatorEnd := OPUMLProperty new
+		              name: 'relator';
+		              owningAssociation: association;
+		              type: relatorClass;
+		              yourself.
+	targetEnd := OPUMLProperty new
+		             name: 'material';
+		             owningAssociation: association;
+		             type: targetAssociation;
+		             yourself.
+	association navigableOwnedEnds add: relatorEnd.
+
+	resultAssociation := OntoUMLTransformAssociation
+		                     transform: association
+		                     withController: controller
+		                     withTransformer: OntoUMLAssociationTransformer new.
+
+	self assert: resultAssociation memberEnds first type identicalTo: transformedRelator.
+	self assert: resultAssociation memberEnds second type identicalTo: transformedTarget.
+	self assert: resultAssociation navigableOwnedEnds size equals: 1.
+	self assert: resultAssociation navigableOwnedEnds first identicalTo: resultAssociation memberEnds first
+]

@@ -49,6 +49,56 @@ OntoUMLAssociationTransformerTest >> testTransformDelegatesForDistinctEndpoints 
 ]
 
 { #category : 'tests' }
+OntoUMLAssociationTransformerTest >> testTransformSkipsAssociationWithUntransformedEndpoint [
+
+	| controller relatorClass personClass selfAssociation dependentAssociation result |
+	controller := OntoUMLTransformationController new.
+	relatorClass := OPUMLClass new name: 'Relator'.
+	personClass := OPUMLClass new name: 'Person'.
+	controller addTransformationLinkBetween: relatorClass and: (OPUMLClass new name: 'Relator').
+	controller addTransformationLinkBetween: personClass and: (OPUMLClass new name: 'Person').
+	selfAssociation := self createAssociationFrom: personClass to: personClass with: OntoUMLMaterial new.
+	dependentAssociation := self createAssociationFrom: relatorClass to: selfAssociation.
+
+	result := OntoUMLAssociationTransformer transform: dependentAssociation withController: controller.
+
+	self assert: result identicalTo: nil.
+	self assertEmpty: controller transformedModel packagedElements
+]
+
+{ #category : 'tests' }
+OntoUMLAssociationTransformerTest >> testTransformSkipsDerivationAssociation [
+
+	| controller relatorClass endurantA endurantB materialAssociation derivationAssociation transformedRelator transformedEndurantA transformedEndurantB transformedMaterial result |
+	controller := OntoUMLTransformationController new.
+	relatorClass := OPUMLClass new name: 'Relator'.
+	endurantA := OPUMLClass new name: 'EndurantA'.
+	endurantB := OPUMLClass new name: 'EndurantB'.
+	materialAssociation := self createAssociationFrom: endurantA to: endurantB with: OntoUMLMaterial new.
+	materialAssociation name: 'material'.
+	derivationAssociation := self createAssociationFrom: relatorClass to: materialAssociation with: OntoUMLDerivation new.
+	derivationAssociation name: 'derivation'.
+
+	transformedRelator := OPUMLClass new name: 'Relator'.
+	transformedEndurantA := OPUMLClass new name: 'EndurantA'.
+	transformedEndurantB := OPUMLClass new name: 'EndurantB'.
+	transformedMaterial := self createAssociationFrom: transformedEndurantA to: transformedEndurantB.
+	transformedMaterial name: 'material'.
+	controller addTransformationLinkBetween: relatorClass and: transformedRelator.
+	controller addTransformationLinkBetween: endurantA and: transformedEndurantA.
+	controller addTransformationLinkBetween: endurantB and: transformedEndurantB.
+	controller addTransformationLinkBetween: materialAssociation and: transformedMaterial.
+
+	result := OntoUMLAssociationTransformer transform: derivationAssociation withController: controller.
+
+	self assert: result identicalTo: nil.
+	self assertEmpty: controller transformedModel packagedElements.
+	self
+		deny: (controller transformedElements includesKey: derivationAssociation)
+		description: 'Skipped derivation association must not be registered in transformedElements'
+]
+
+{ #category : 'tests' }
 OntoUMLAssociationTransformerTest >> testTransformSkipsSelfAssociation [
 
 	| controller selfClass selfAssociation result |
