@@ -83,7 +83,8 @@ OntoUMLTransformation >> copyOperation: aOperation for: aEntity [
 		name: aOperation name;
 		isAbstract: aOperation isAbstract;
 		isStatic: aOperation isStatic;
-		visibility: aOperation visibility.
+		visibility: aOperation visibility;
+		ownedParameters: (aOperation ownedParameters collect: [ :eachParameter | self copyParameter: eachParameter ]).
 	self copyCommentsFrom: aOperation to: copy.
 	^ copy
 ]
@@ -92,6 +93,28 @@ OntoUMLTransformation >> copyOperation: aOperation for: aEntity [
 OntoUMLTransformation >> copyOperations: anOperationsCollection for: aEntity [
 
 	^ anOperationsCollection collect: [ :operation | self copyOperation: operation for: aEntity ]
+]
+
+{ #category : 'transforming' }
+OntoUMLTransformation >> copyParameter: aParameter [
+
+	| copy |
+	copy := OPUMLParameter new.
+	copy
+		name: aParameter name;
+		direction: aParameter direction;
+		effect: aParameter effect;
+		visibility: aParameter visibility;
+		isException: aParameter isException;
+		isStream: aParameter isStream;
+		isOrdered: aParameter isOrdered;
+		isUnique: aParameter isUnique;
+		type: (controller resolveTransformedType: aParameter type);
+		lowerValue: (self copyMultiplicity: aParameter lowerValue);
+		upperValue: (self copyMultiplicity: aParameter upperValue);
+		defaultValue: (self copyValueSpecification: aParameter defaultValue).
+	self copyCommentsFrom: aParameter to: copy.
+	^ copy
 ]
 
 { #category : 'transforming' }
@@ -106,11 +129,36 @@ OntoUMLTransformation >> copyProperty: aProperty for: aEntity [
 		isDerived: aProperty isDerived;
 		isOrdered: aProperty isOrdered;
 		isUnique: aProperty isUnique;
+		type: (controller resolveTransformedType: aProperty type);
 		lowerValue: (self copyMultiplicity: aProperty lowerValue);
 		upperValue: (self copyMultiplicity: aProperty upperValue);
+		defaultValue: (self copyValueSpecification: aProperty defaultValue);
 		visibility: aProperty visibility.
 	self copyCommentsFrom: aProperty to: copy.
 	^ copy
+]
+
+{ #category : 'transforming' }
+OntoUMLTransformation >> copyValueSpecification: aValueSpecification [
+
+	aValueSpecification ifNil: [ ^ nil ].
+	(aValueSpecification isKindOf: OPUMLOpaqueExpression) ifTrue: [
+			^ OPUMLOpaqueExpression new
+				  name: aValueSpecification name;
+				  visibility: aValueSpecification visibility;
+				  bodies: aValueSpecification bodies copy;
+				  languages: aValueSpecification languages copy;
+				  yourself ].
+	(aValueSpecification isKindOf: OPUMLLiteralNull) ifTrue: [
+			^ OPUMLLiteralNull new
+				  name: aValueSpecification name;
+				  visibility: aValueSpecification visibility;
+				  yourself ].
+	^ aValueSpecification class new
+		  name: aValueSpecification name;
+		  visibility: aValueSpecification visibility;
+		  value: aValueSpecification value;
+		  yourself
 ]
 
 { #category : 'transforming' }
@@ -121,7 +169,7 @@ OntoUMLTransformation >> createCompositionEndFor: aComposition withEndType: anEn
 	property
 		name: '';
 		lowerValue: (OPUMLLiteralInteger new value: 1);
-		upperValue: (OPUMLLiteralInteger new value: 1);
+		upperValue: (OPUMLLiteralUnlimitedNatural new value: 1);
 		type: anEndType.
 	isNavigable
 		ifTrue: [ property owningClass: anOpposingEndType ]

@@ -25,7 +25,6 @@ OntoUMLAssociationTransformer class >> initializeTransformationIndex [
 { #category : 'transforming' }
 OntoUMLAssociationTransformer >> transform [
 
-	transformed memberEnds first type = transformed memberEnds second type ifTrue: [ ^ nil ].
 	(transformed memberEnds allSatisfy: [ :eachEnd | controller hasTransformedElementFor: eachEnd type ]) ifFalse: [ ^ nil ].
 	^ (self class getTransformation: transformed) transform: transformed withController: controller withTransformer: self
 ]

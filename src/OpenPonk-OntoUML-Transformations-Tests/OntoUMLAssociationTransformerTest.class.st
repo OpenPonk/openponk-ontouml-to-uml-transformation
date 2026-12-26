@@ -99,15 +99,21 @@ OntoUMLAssociationTransformerTest >> testTransformSkipsDerivationAssociation [
 ]
 
 { #category : 'tests' }
-OntoUMLAssociationTransformerTest >> testTransformSkipsSelfAssociation [
+OntoUMLAssociationTransformerTest >> testTransformTransformsSelfAssociation [
 
-	| controller selfClass selfAssociation result |
+	| controller personClass transformedPerson selfAssociation result |
 	controller := OntoUMLTransformationController new.
-	selfClass := OPUMLClass new name: 'Person'.
-	selfAssociation := self createAssociationFrom: selfClass to: selfClass.
+	personClass := OPUMLClass new name: 'Person'.
+	transformedPerson := OPUMLClass new name: 'Person'.
+	controller addTransformationLinkBetween: personClass and: transformedPerson.
+	selfAssociation := self createAssociationFrom: personClass to: personClass with: OntoUMLMaterial new.
+	selfAssociation name: 'knows'.
 
 	result := OntoUMLAssociationTransformer transform: selfAssociation withController: controller.
 
-	self assert: result identicalTo: nil.
-	self assertEmpty: controller transformedModel packagedElements
+	self assert: result class identicalTo: OPUMLAssociation.
+	self assert: result name equals: 'knows'.
+	self assert: result memberEnds first type identicalTo: transformedPerson.
+	self assert: result memberEnds second type identicalTo: transformedPerson.
+	self assertCollection: controller transformedModel packagedElements hasSameElements: { result }
 ]

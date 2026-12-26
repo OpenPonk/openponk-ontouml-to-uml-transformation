@@ -7,7 +7,8 @@ Class {
 	#instVars : [
 		'originalModel',
 		'transformedModel',
-		'transformedElements'
+		'transformedElements',
+		'isCancelled'
 	],
 	#category : 'OpenPonk-OntoUML-Transformations-Controllers',
 	#package : 'OpenPonk-OntoUML-Transformations',
@@ -33,6 +34,41 @@ OntoUMLTransformationController >> addTransformationLinkBetween: aOriginalElemen
 	transformedElements add: aOriginalElement -> aTransformedElement
 ]
 
+{ #category : 'actions' }
+OntoUMLTransformationController >> cancel [
+
+	isCancelled := true
+]
+
+{ #category : 'private - transforming' }
+OntoUMLTransformationController >> copyEnumerationType: anEnumeration [
+
+	| copiedEnumeration |
+	copiedEnumeration := OPUMLEnumeration new
+		                     name: anEnumeration name;
+		                     visibility: anEnumeration visibility;
+		                     isAbstract: anEnumeration isAbstract;
+		                     ownedLiterals: (anEnumeration ownedLiterals collect: [ :eachLiteral |
+						                      OPUMLEnumerationLiteral new
+							                      name: eachLiteral name;
+							                      visibility: eachLiteral visibility;
+							                      yourself ]);
+		                     yourself.
+	self addTransformationLinkBetween: anEnumeration and: copiedEnumeration.
+	self addElementToTransformedModel: copiedEnumeration.
+	^ copiedEnumeration
+]
+
+{ #category : 'private - transforming' }
+OntoUMLTransformationController >> ensureCommonTypesPackage [
+
+	^ transformedModel nestedPackages detect: [ :each | each name = OPUmlCommonTypesFactory commonTypesPackageName ] ifNone: [
+			  | createdPackage |
+			  createdPackage := OPUMLPackage new name: OPUmlCommonTypesFactory commonTypesPackageName.
+			  transformedModel packagedElements add: createdPackage.
+			  createdPackage ]
+]
+
 { #category : 'accessing' }
 OntoUMLTransformationController >> getTransformedElementFrom: aOriginalElement [
 
@@ -50,12 +86,19 @@ OntoUMLTransformationController >> initialize [
 
 	super initialize.
 	self initializeTransformedModel.
-	transformedElements := Dictionary new
+	transformedElements := Dictionary new.
+	isCancelled := false
 ]
 
 { #category : 'initialization' }
 OntoUMLTransformationController >> initializeTransformedModel [
 	transformedModel := OPUMLPackage new name: 'UML Model'.
+]
+
+{ #category : 'testing' }
+OntoUMLTransformationController >> isCancelled [
+
+	^ isCancelled
 ]
 
 { #category : 'accessing' }
@@ -71,11 +114,31 @@ OntoUMLTransformationController >> originalModel: anObject [
 ]
 
 { #category : 'transforming' }
+OntoUMLTransformationController >> resolveTransformedType: aType [
+
+	| copiedType |
+	aType ifNil: [ ^ nil ].
+	(self hasTransformedElementFor: aType) ifTrue: [ ^ self getTransformedElementFrom: aType ].
+	(OPUMLXMISpecsStorage primitivesMap includes: aType) ifTrue: [ ^ aType ].
+	(aType isKindOf: OPUMLEnumeration) ifTrue: [ ^ self copyEnumerationType: aType ].
+	copiedType := aType class new
+		              name: aType name;
+		              visibility: aType visibility;
+		              yourself.
+	self addTransformationLinkBetween: aType and: copiedType.
+	(aType package isNotNil and: [ aType package name = OPUmlCommonTypesFactory commonTypesPackageName ])
+		ifTrue: [ self ensureCommonTypesPackage packagedElements add: copiedType ]
+		ifFalse: [ self addElementToTransformedModel: copiedType ].
+	^ copiedType
+]
+
+{ #category : 'transforming' }
 OntoUMLTransformationController >> transform [
 
 	self transformClasses.
 	self transformAssociations.
 	self transformGeneralizationSets.
+	isCancelled ifTrue: [ ^ nil ].
 	self transformGeneralizations.
 	^ transformedModel
 ]
@@ -94,8 +157,14 @@ OntoUMLTransformationController >> transformAssociations [
 { #category : 'private - transforming' }
 OntoUMLTransformationController >> transformClasses [
 
-	(OntoUMLModelQuery getEntitiesFrom: originalModel) do: [ :entity |
-		OntoUMLClassTransformer transform: entity withController: self ]
+	| entities |
+	entities := OntoUMLModelQuery getEntitiesFrom: originalModel.
+	entities do: [ :entity |
+			| transformedClass |
+			transformedClass := OPUMLClass new name: entity name.
+			self addTransformationLinkBetween: entity and: transformedClass.
+			self addElementToTransformedModel: transformedClass ].
+	entities do: [ :entity | OntoUMLClassTransformer transform: entity withController: self ]
 ]
 
 { #category : 'private - transforming' }
@@ -104,7 +173,9 @@ OntoUMLTransformationController >> transformGeneralizationSets [
 	| genSets |
 	genSets := OntoUMLModelQuery getGeneralizationSetsFrom: originalModel.
 	OntoUMLGeneralizationSetTransformer savedTransformation: nil.
-	genSets do: [ :genSet | OntoUMLGeneralizationSetTransformer transform: genSet withController: self ]
+	genSets do: [ :genSet |
+			isCancelled ifTrue: [ ^ self ].
+			OntoUMLGeneralizationSetTransformer transform: genSet withController: self ]
 ]
 
 { #category : 'private - transforming' }

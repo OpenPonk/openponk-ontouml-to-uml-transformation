@@ -126,6 +126,28 @@ OPOntoUMLTransformToUMLCommandTest >> testCommandMetadataAndMenuActivation [
 ]
 
 { #category : 'tests' }
+OPOntoUMLTransformToUMLCommandTest >> testExecuteDoesNotOpenWorkbenchWhenTransformationCancelled [
+
+	| ontoUmlEditor windowsBefore workbenchesBefore toolContext command newWindows newWorkbenches |
+	ontoUmlEditor := self openEditorWithOntoUmlPackage.
+	windowsBefore := (self currentWorld submorphs select: [ :eachMorph | eachMorph isSystemWindow ]) asIdentitySet.
+	workbenchesBefore := OPWorkbench allInstances asIdentitySet.
+	[
+		(OntoUMLTransformationController stub transformModel: Any) willReturn: nil.
+		toolContext := CmdSimpleToolContext for: ontoUmlEditor.
+		command := OPOntoUMLTransformToUMLCommand new.
+		command readParametersFromContext: toolContext.
+		command prepareFullExecutionInContext: toolContext.
+		command execute.
+
+		newWindows := self currentWorld submorphs select: [ :eachMorph |
+			              eachMorph isSystemWindow and: [ (windowsBefore includes: eachMorph) not ] ].
+		self assertEmpty: newWindows.
+		newWorkbenches := OPWorkbench allInstances reject: [ :eachWorkbench | workbenchesBefore includes: eachWorkbench ].
+		self assertEmpty: newWorkbenches ] ensure: [ self closeWindowsOpenedAfter: windowsBefore ]
+]
+
+{ #category : 'tests' }
 OPOntoUMLTransformToUMLCommandTest >> testExecuteOpensWorkbenchOnTransformedModelWithAllElementsShown [
 
 	| ontoUmlEditor windowsBefore workbenchesBefore toolContext command newWindows newWorkbenches openedWorkbench transformedPackage transformedClasses |

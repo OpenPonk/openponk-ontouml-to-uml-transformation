@@ -111,7 +111,11 @@ OntoUMLGeneralizationSetTransformer >> transformNonSortalGenSet [
 
 { #category : 'transforming' }
 OntoUMLGeneralizationSetTransformer >> transformSortalGenSet [
+
 	generalizations := OrderedCollection new.
 	generalizations addAll: transformed generalizations.
-	^ self class generalizationSetGroups collect: [ :group | self transformGroup: group. ].
+	^ self class generalizationSetGroups collect: [ :group |
+			  controller isCancelled
+				  ifTrue: [ #(  ) ]
+				  ifFalse: [ self transformGroup: group ] ]
 ]

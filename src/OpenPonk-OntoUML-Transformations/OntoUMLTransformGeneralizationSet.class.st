@@ -149,8 +149,7 @@ OntoUMLTransformGeneralizationSet >> getSelectionUsingModalWindow [
 	| dialogWindow |
 	dialogWindow := TransformGeneralizationSetUI on: transformed.
 	dialogWindow openModal.
-	dialogWindow useForAll ifTrue: [ transformer class savedTransformation: dialogWindow transformation ].
-	^ dialogWindow transformation
+	^ self selectionFromDialog: dialogWindow
 ]
 
 { #category : 'initialization' }
@@ -158,6 +157,14 @@ OntoUMLTransformGeneralizationSet >> initializeArrays [
 
 	elements := transformed collect: [ :generalization | generalization specific ] as: Array.
 	index := Array new: elements size
+]
+
+{ #category : 'transforming' }
+OntoUMLTransformGeneralizationSet >> selectionFromDialog: aDialogWindow [
+
+	aDialogWindow isConfirmed ifFalse: [ ^ nil ].
+	aDialogWindow useForAll ifTrue: [ transformer class savedTransformation: aDialogWindow transformation ].
+	^ aDialogWindow transformation
 ]
 
 { #category : 'private - transforming - generalization' }
@@ -177,12 +184,13 @@ OntoUMLTransformGeneralizationSet >> setName [
 OntoUMLTransformGeneralizationSet >> transform [
 
 	| selection |
-	transformer transformed isDisjoint ifTrue: [
-		^ self transformDisjointGeneralization ].
+	transformer transformed isDisjoint ifTrue: [ ^ self transformDisjointGeneralization ].
 	selection := self getSelection.
+	selection ifNil: [
+			controller cancel.
+			^ nil ].
 	selection = 'Gen' ifTrue: [ ^ self transformAsGeneralization ].
-	selection = 'GenAndComp' ifTrue: [
-		^ self transformAsGeneralizationAndComposition ].
+	selection = 'GenAndComp' ifTrue: [ ^ self transformAsGeneralizationAndComposition ].
 	selection = 'Comp' ifTrue: [ ^ self transformAsComposition ].
 	^ nil
 ]

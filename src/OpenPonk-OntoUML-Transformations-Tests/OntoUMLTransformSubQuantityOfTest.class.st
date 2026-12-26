@@ -10,6 +10,29 @@ Class {
 }
 
 { #category : 'tests' }
+OntoUMLTransformSubQuantityOfTest >> testTransformHandlesSelfSubQuantityOf [
+
+	| controller quantityClass transformedQuantity association result |
+	controller := OntoUMLTransformationController new.
+	quantityClass := OPUMLClass new
+		                 name: 'Water';
+		                 applyStereotype: OntoUMLQuantity new;
+		                 yourself.
+	transformedQuantity := OPUMLClass new name: 'Water'.
+	controller addTransformationLinkBetween: quantityClass and: transformedQuantity.
+	association := self createAssociationFrom: quantityClass to: quantityClass with: OntoUMLSubQuantityOf new.
+	association memberEnds second aggregation: OPUMLAggregationKind composite.
+
+	result := OntoUMLAssociationTransformer transform: association withController: controller.
+
+	self assert: result class identicalTo: OPUMLAssociation.
+	self assert: result name equals: 'containment'.
+	self assert: result memberEnds first owningAssociation identicalTo: result.
+	self assert: result memberEnds second owningClass identicalTo: transformedQuantity.
+	self assert: result memberEnds second aggregation equals: OPUMLAggregationKind none
+]
+
+{ #category : 'tests' }
 OntoUMLTransformSubQuantityOfTest >> testTransformSubQuantityOfMovesCompositeEndAndUsesSymbolAggregation [
 
 	| controller wholeClass partClass transformedWhole transformedPart association wholeEnd partEnd resultAssociation resultWholeEnd resultPartEnd |

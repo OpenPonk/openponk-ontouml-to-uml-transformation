@@ -32,6 +32,83 @@ OntoUMLTransformGeneralizationSetTest >> tearDown [
 ]
 
 { #category : 'tests' }
+OntoUMLTransformGeneralizationSetTest >> testGetSelectionUsesModalWindowAndReturnsNilWhenCancelled [
+
+	| generalClass specificA specificB generalizationSet controller transformer transformation dialog |
+	generalClass := OPUMLClass new name: 'Person'.
+	specificA := OPUMLClass new name: 'Student'.
+	specificB := OPUMLClass new name: 'Employee'.
+	generalizationSet := (self
+		                      newGeneralizationSetWithGeneral: generalClass
+		                      specifics: {
+				                      specificA.
+				                      specificB }
+		                      named: 'roles')
+		                     isDisjoint: false;
+		                     yourself.
+	controller := self newControllerWithTransformedClassesFor: {
+			              generalClass.
+			              specificA.
+			              specificB }.
+	transformer := OntoUMLGeneralizationSetTransformer new
+		               controller: controller;
+		               transformed: generalizationSet;
+		               yourself.
+	transformation := OntoUMLTransformGeneralizationSet
+		                  newWithTransformed: generalizationSet generalizations
+		                  withController: controller
+		                  withTransformer: transformer.
+
+	dialog := TransformGeneralizationSetUI on: generalizationSet generalizations.
+	dialog stub openModal willReturn: nil.
+	(TransformGeneralizationSetUI stub on: Any) willReturn: dialog.
+
+	self assert: transformation getSelection identicalTo: nil.
+	self assert: OntoUMLGeneralizationSetTransformer savedTransformation identicalTo: nil
+]
+
+{ #category : 'tests' }
+OntoUMLTransformGeneralizationSetTest >> testSelectionFromDialogReturnsNilWhenUnconfirmedAndCachesWhenConfirmedForAll [
+
+	| generalClass specificA specificB generalizationSet controller transformer transformation unconfirmedDialog confirmedDialog |
+	generalClass := OPUMLClass new name: 'Person'.
+	specificA := OPUMLClass new name: 'Student'.
+	specificB := OPUMLClass new name: 'Employee'.
+	generalizationSet := (self
+		                      newGeneralizationSetWithGeneral: generalClass
+		                      specifics: {
+				                      specificA.
+				                      specificB }
+		                      named: 'roles')
+		                     isDisjoint: false;
+		                     yourself.
+	controller := self newControllerWithTransformedClassesFor: {
+			              generalClass.
+			              specificA.
+			              specificB }.
+	transformer := OntoUMLGeneralizationSetTransformer new
+		               controller: controller;
+		               transformed: generalizationSet;
+		               yourself.
+	transformation := OntoUMLTransformGeneralizationSet
+		                  newWithTransformed: generalizationSet generalizations
+		                  withController: controller
+		                  withTransformer: transformer.
+
+	unconfirmedDialog := TransformGeneralizationSetUI on: generalizationSet generalizations.
+	self assert: (transformation selectionFromDialog: unconfirmedDialog) identicalTo: nil.
+	self assert: OntoUMLGeneralizationSetTransformer savedTransformation identicalTo: nil.
+
+	confirmedDialog := TransformGeneralizationSetUI on: generalizationSet generalizations.
+	confirmedDialog radioGen state: true.
+	((confirmedDialog asModalWindow
+		  build;
+		  instVarNamed: #buttons) detect: [ :each | each label = 'Confirm for all' ]) performAction.
+	self assert: (transformation selectionFromDialog: confirmedDialog) equals: 'Gen'.
+	self assert: OntoUMLGeneralizationSetTransformer savedTransformation equals: 'Gen'
+]
+
+{ #category : 'tests' }
 OntoUMLTransformGeneralizationSetTest >> testSetNameHandlesNamedGeneralNilNamesAndExistingXorSuffix [
 
 	| generalClass specificClass generalizationSet controller transformer transformation |
@@ -67,6 +144,41 @@ OntoUMLTransformGeneralizationSetTest >> testSetNameHandlesNamedGeneralNilNamesA
 	transformer name: nil.
 	transformation setName.
 	self assert: transformer name equals: 'roles - XOR'
+]
+
+{ #category : 'tests' }
+OntoUMLTransformGeneralizationSetTest >> testTransformCancelsControllerWhenSelectionIsNil [
+
+	| generalClass specificA specificB generalizationSet controller transformer transformation result |
+	generalClass := OPUMLClass new name: 'Person'.
+	specificA := OPUMLClass new name: 'Student'.
+	specificB := OPUMLClass new name: 'Employee'.
+	generalizationSet := (self
+		                      newGeneralizationSetWithGeneral: generalClass
+		                      specifics: {
+				                      specificA.
+				                      specificB }
+		                      named: 'roles')
+		                     isDisjoint: false;
+		                     yourself.
+	controller := self newControllerWithTransformedClassesFor: {
+			              generalClass.
+			              specificA.
+			              specificB }.
+	transformer := OntoUMLGeneralizationSetTransformer new
+		               controller: controller;
+		               transformed: generalizationSet;
+		               yourself.
+	transformation := OntoUMLTransformGeneralizationSet
+		                  newWithTransformed: generalizationSet generalizations
+		                  withController: controller
+		                  withTransformer: transformer.
+	transformation stub getSelection willReturn: nil.
+
+	result := transformation transform.
+
+	self assert: result identicalTo: nil.
+	self assert: controller isCancelled description: 'Nil generalization set selection must cancel the controller'
 ]
 
 { #category : 'tests' }

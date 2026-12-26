@@ -13,8 +13,12 @@ Class {
 OntoUMLTransformClass >> createClassFor: aEntity [
 
 	| createdClass |
-	createdClass := OPUMLClass new.
-	createdClass name: aEntity name.
+	createdClass := (controller hasTransformedElementFor: aEntity)
+		                ifTrue: [ controller getTransformedElementFrom: aEntity ]
+		                ifFalse: [ OPUMLClass new ].
+	createdClass
+		name: aEntity name;
+		isAbstract: aEntity isAbstract.
 	self copyCommentsFrom: aEntity to: createdClass.
 	createdClass ownedAttributes: (self copyAttributes: aEntity ownedAttributes for: createdClass).
 	createdClass ownedOperations: (self copyOperations: aEntity ownedOperations for: createdClass).
@@ -24,9 +28,11 @@ OntoUMLTransformClass >> createClassFor: aEntity [
 { #category : 'transforming' }
 OntoUMLTransformClass >> transform [
 
-	| entityClass |
+	| entityClass alreadyRegistered |
+	alreadyRegistered := controller hasTransformedElementFor: transformed.
 	entityClass := self createClassFor: transformed.
-	controller addTransformationLinkBetween: transformed and: entityClass.
-	controller addElementToTransformedModel: entityClass.
+	alreadyRegistered ifFalse: [
+			controller addTransformationLinkBetween: transformed and: entityClass.
+			controller addElementToTransformedModel: entityClass ].
 	^ entityClass
 ]

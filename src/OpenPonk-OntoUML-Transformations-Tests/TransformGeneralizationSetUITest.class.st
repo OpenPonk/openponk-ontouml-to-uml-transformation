@@ -25,6 +25,41 @@ TransformGeneralizationSetUITest >> newGeneralizationsWithGeneral: aGeneralClass
 ]
 
 { #category : 'tests' }
+TransformGeneralizationSetUITest >> testClosingWithoutConfirmingMarksUnconfirmedAndCancelButtonCancels [
+
+	| generalizations presenter modalWindow buttons confirmButton confirmForAllButton cancelButton |
+	generalizations := self
+		                   newGeneralizationsWithGeneral: (OPUMLClass new name: 'Person')
+		                   specifics: {
+				                   (OPUMLClass new name: 'Student').
+				                   (OPUMLClass new name: 'Employee') }
+		                   setName: 'roles'.
+	presenter := TransformGeneralizationSetUI on: generalizations.
+
+	self deny: presenter isConfirmed description: 'Dialog must start unconfirmed so closing via X cancels'.
+
+	modalWindow := presenter asModalWindow.
+	modalWindow build.
+	buttons := modalWindow instVarNamed: #buttons.
+	self assertCollection: (buttons collect: #label) hasSameElements: #( 'Confirm' 'Confirm for all' 'Cancel' ).
+	confirmButton := buttons detect: [ :each | each label = 'Confirm' ].
+	confirmForAllButton := buttons detect: [ :each | each label = 'Confirm for all' ].
+	cancelButton := buttons detect: [ :each | each label = 'Cancel' ].
+
+	confirmButton performAction.
+	self assert: presenter isConfirmed description: 'Confirm button must mark dialog as confirmed'.
+	self deny: presenter useForAll description: 'Confirm button must keep useForAll false'.
+
+	cancelButton performAction.
+	self deny: presenter isConfirmed description: 'Cancel button must mark dialog as unconfirmed'.
+	self deny: presenter useForAll description: 'Cancel button must reset useForAll to false'.
+
+	confirmForAllButton performAction.
+	self assert: presenter isConfirmed description: 'Confirm for all button must mark dialog as confirmed'.
+	self assert: presenter useForAll description: 'Confirm for all button must set useForAll true'
+]
+
+{ #category : 'tests' }
 TransformGeneralizationSetUITest >> testInitialStateAndLabelsDisplayNamesAndDefaultComposition [
 
 	| generalClass specificClassA specificClassB generalizations presenter |
@@ -118,7 +153,7 @@ TransformGeneralizationSetUITest >> testModalWindowConfigurationAndConfirmButton
 	self deny: (modalWindow instVarNamed: #closeOnBackdropClick) description: 'Modal dialog must disable closing on backdrop click'.
 
 	buttons := modalWindow instVarNamed: #buttons.
-	self assertCollection: (buttons collect: #label) hasSameElements: #( 'Confirm' 'Confirm for all' ).
+	self assertCollection: (buttons collect: #label) hasSameElements: #( 'Confirm' 'Confirm for all' 'Cancel' ).
 	confirmButton := buttons detect: [ :each | each label = 'Confirm' ].
 	confirmForAllButton := buttons detect: [ :each | each label = 'Confirm for all' ].
 

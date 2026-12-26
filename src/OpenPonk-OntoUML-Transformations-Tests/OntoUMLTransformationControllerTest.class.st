@@ -188,27 +188,33 @@ OntoUMLTransformationControllerTest >> testTransformModelOmitsDerivationInBothPa
 ]
 
 { #category : 'tests' }
-OntoUMLTransformationControllerTest >> testTransformModelSkipsAssociationTargetingSkippedSelfAssociation [
+OntoUMLTransformationControllerTest >> testTransformModelSkipsAssociationTargetingSkippedDerivation [
 
-	| sourcePackage relatorClass personClass selfMaterial linkToSelfMaterial resultModel transformedAssociations |
+	| sourcePackage relatorClass endurantA endurantB materialAssociation derivationAssociation linkToDerivation resultModel transformedAssociations |
 	sourcePackage := OPUMLPackage new name: 'Skipped Target'.
 	relatorClass := self newStereotypedClassNamed: 'Marriage' stereotype: OntoUMLRelator new.
-	personClass := self newStereotypedClassNamed: 'Person' stereotype: OntoUMLKind new.
-	selfMaterial := (self createAssociationFrom: personClass to: personClass with: OntoUMLMaterial new)
-		                name: 'marriedTo';
-		                yourself.
-	linkToSelfMaterial := (self createAssociationFrom: relatorClass to: selfMaterial)
-		                      name: 'aboutMarriage';
-		                      yourself.
+	endurantA := self newStereotypedClassNamed: 'PersonA' stereotype: OntoUMLKind new.
+	endurantB := self newStereotypedClassNamed: 'PersonB' stereotype: OntoUMLKind new.
+	materialAssociation := (self createAssociationFrom: endurantA to: endurantB with: OntoUMLMaterial new)
+		                       name: 'marriedTo';
+		                       yourself.
+	derivationAssociation := (self createAssociationFrom: relatorClass to: materialAssociation with: OntoUMLDerivation new)
+		                         name: 'derivesMarriage';
+		                         yourself.
+	linkToDerivation := (self createAssociationFrom: relatorClass to: derivationAssociation)
+		                    name: 'aboutDerivation';
+		                    yourself.
 	sourcePackage packagedElements addAll: {
 			relatorClass.
-			personClass.
-			selfMaterial.
-			linkToSelfMaterial }.
+			endurantA.
+			endurantB.
+			materialAssociation.
+			derivationAssociation.
+			linkToDerivation }.
 
 	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
 	transformedAssociations := resultModel packagedElements select: [ :each | each isKindOf: OPUMLAssociation ].
-	self assertEmpty: transformedAssociations.
+	self assertCollection: (transformedAssociations collect: #name) hasSameElements: #( 'marriedTo' ).
 	self assertEmpty: (self collectValidationWarningsIn: resultModel)
 ]
 
@@ -269,10 +275,92 @@ OntoUMLTransformationControllerTest >> testTransformModelTransformsFullOntoUMLPa
 	self assertCollection: (personClass ownedOperations collect: #name) hasSameElements: #( 'identify' ).
 	self
 		assertCollection: (transformedAssociations collect: #name)
-		hasSameElements: #( 'drinks' 'containment' 'personRoles - XOR' 'personRoles - XOR' ).
+		hasSameElements: #( 'drinks' 'knows' 'containment' 'personRoles - XOR' 'personRoles - XOR' ).
 	self assertEmpty: (resultModel packagedElements select: [ :each | each isKindOf: OPUMLGeneralization ]).
 	self assert: transformedGeneralizations size equals: 1.
 	self assert: transformedGeneralizations first specific name equals: 'Adult'.
 	self assert: transformedGeneralizations first general name equals: 'Person'.
 	self assertEmpty: (self collectValidationWarningsIn: resultModel)
+]
+
+{ #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformModelTransformsSelfAssociation [
+
+	| sourcePackage personClass selfMaterial resultModel transformedAssociations transformedPerson |
+	sourcePackage := OPUMLPackage new name: 'Self Association'.
+	personClass := self newStereotypedClassNamed: 'Person' stereotype: OntoUMLKind new.
+	selfMaterial := (self createAssociationFrom: personClass to: personClass with: OntoUMLMaterial new)
+		                name: 'knows';
+		                yourself.
+	sourcePackage packagedElements addAll: {
+			personClass.
+			selfMaterial }.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+	transformedPerson := resultModel packagedElements detect: [ :each | each isKindOf: OPUMLClass ].
+	transformedAssociations := resultModel packagedElements select: [ :each | each isKindOf: OPUMLAssociation ].
+	self assert: transformedAssociations size equals: 1.
+	self assert: transformedAssociations first name equals: 'knows'.
+	self assert: transformedAssociations first memberEnds first type identicalTo: transformedPerson.
+	self assert: transformedAssociations first memberEnds second type identicalTo: transformedPerson.
+	self assertEmpty: (self collectValidationWarningsIn: resultModel)
+]
+
+{ #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformReturnsNilWhenCancelled [
+
+	| sourcePackage generalClass specificA specificB genSetA genSetB controller result |
+	sourcePackage := OPUMLPackage new name: 'Cancelled Transformation'.
+	generalClass := self newStereotypedClassNamed: 'Person' stereotype: OntoUMLKind new.
+	specificA := self newStereotypedClassNamed: 'SubA' stereotype: OntoUMLSubKind new.
+	specificB := self newStereotypedClassNamed: 'SubB' stereotype: OntoUMLSubKind new.
+	genSetA := (self newDisjointGeneralizationSetNamed: 'gsA' general: generalClass specifics: { specificA })
+		           isDisjoint: false;
+		           yourself.
+	genSetB := (self newDisjointGeneralizationSetNamed: 'gsB' general: generalClass specifics: { specificB })
+		           isDisjoint: false;
+		           yourself.
+	sourcePackage packagedElements addAll: {
+			generalClass.
+			specificA.
+			specificB.
+			genSetA.
+			genSetB }.
+
+	controller := OntoUMLTransformationController new.
+	controller originalModel: sourcePackage packagedElements.
+	controller cancel.
+	result := controller transform.
+
+	self assert: result identicalTo: nil.
+	self assert: controller isCancelled description: 'Cancelled controller must remain marked as cancelled'
+]
+
+{ #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformSortalGenSetStopsProcessingRemainingGroupsAfterCancel [
+
+	| generalClass subKindClass phaseClass generalizationSet controller transformer result |
+	generalClass := self newStereotypedClassNamed: 'Person' stereotype: OntoUMLKind new.
+	subKindClass := self newStereotypedClassNamed: 'Adult' stereotype: OntoUMLSubKind new.
+	phaseClass := self newStereotypedClassNamed: 'Young' stereotype: OntoUMLPhase new.
+	generalizationSet := (self newDisjointGeneralizationSetNamed: 'mixed' general: generalClass specifics: {
+				                      phaseClass.
+				                      subKindClass })
+		                     isDisjoint: false;
+		                     yourself.
+	controller := OntoUMLTransformationController new.
+	controller
+		addTransformationLinkBetween: generalClass and: (OPUMLClass new name: 'Person');
+		addTransformationLinkBetween: subKindClass and: (OPUMLClass new name: 'Adult');
+		addTransformationLinkBetween: phaseClass and: (OPUMLClass new name: 'Young');
+		cancel.
+	transformer := OntoUMLGeneralizationSetTransformer new
+		               controller: controller;
+		               transformed: generalizationSet;
+		               yourself.
+
+	result := transformer transform.
+
+	self assert: (result allSatisfy: #isEmpty) description: 'Cancelled sortal generalization set must not transform groups'.
+	self assertEmpty: controller transformedModel packagedElements
 ]

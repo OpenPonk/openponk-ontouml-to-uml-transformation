@@ -17,7 +17,8 @@ Class {
 		'radioGenAndComp',
 		'radioComp',
 		'model',
-		'useForAll'
+		'useForAll',
+		'isConfirmed'
 	],
 	#category : 'OpenPonk-OntoUML-Transformations-UI',
 	#package : 'OpenPonk-OntoUML-Transformations',
@@ -132,16 +133,21 @@ TransformGeneralizationSetUI >> imageGeneralizationContent [
 
 { #category : 'initialization' }
 TransformGeneralizationSetUI >> initializeDialogWindow: aDialog [
+
 	aDialog
 		closeOnBackdropClick: false;
-		addButton: 'Confirm'
-			do: [ :presenter |
-				useForAll := false. 
-				presenter close. ];
-		addButton: 'Confirm for all'
-			do: [ :presenter |
-				useForAll := true. 
-				presenter close. ].
+		addButton: 'Confirm' do: [ :presenter |
+				isConfirmed := true.
+				useForAll := false.
+				presenter close ];
+		addButton: 'Confirm for all' do: [ :presenter |
+				isConfirmed := true.
+				useForAll := true.
+				presenter close ];
+		addButton: 'Cancel' do: [ :presenter |
+				isConfirmed := false.
+				useForAll := false.
+				presenter close ]
 ]
 
 { #category : 'initialization' }
@@ -176,7 +182,8 @@ TransformGeneralizationSetUI >> initializePresenters [
 	self initializeRadioButtons.
 	self initializeImage.
 	transformation := 'Comp'.
-	useForAll := false
+	useForAll := false.
+	isConfirmed := false
 ]
 
 { #category : 'initialization' }
@@ -199,6 +206,12 @@ TransformGeneralizationSetUI >> initializeWindow: aWindow [
 		title: self class title;
 		resizable: false;
 		initialExtent: 700 @ 600
+]
+
+{ #category : 'testing' }
+TransformGeneralizationSetUI >> isConfirmed [
+
+	^ isConfirmed
 ]
 
 { #category : 'initialization' }

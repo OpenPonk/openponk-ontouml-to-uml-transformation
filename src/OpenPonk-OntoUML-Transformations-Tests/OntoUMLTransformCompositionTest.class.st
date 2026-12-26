@@ -10,6 +10,44 @@ Class {
 }
 
 { #category : 'tests' }
+OntoUMLTransformCompositionTest >> testTransformCompositionUsesUnlimitedNaturalUpperValueForXmiRoundtrip [
+
+	| generalClass specificClass transformedGeneral transformedSpecific controller generalization composition xmiString reloadedPackage reloadedAssociation |
+	generalClass := OPUMLClass new name: 'Person'.
+	specificClass := OPUMLClass new name: 'Student'.
+	transformedGeneral := OPUMLClass new name: 'Person'.
+	transformedSpecific := OPUMLClass new name: 'Student'.
+	controller := OntoUMLTransformationController new.
+	controller
+		addTransformationLinkBetween: generalClass and: transformedGeneral;
+		addTransformationLinkBetween: specificClass and: transformedSpecific;
+		addElementToTransformedModel: transformedGeneral;
+		addElementToTransformedModel: transformedSpecific.
+	generalization := OPUMLGeneralization new
+		                  general: generalClass;
+		                  specific: specificClass;
+		                  yourself.
+
+	composition := OntoUMLTransformComposition
+		               transform: generalization
+		               withController: controller
+		               withTransformer: (OntoUMLGeneralizationSetTransformer new
+				                name: 'roles - XOR';
+				                yourself).
+
+	composition memberEnds do: [ :eachEnd |
+			self assert: eachEnd lowerValue class identicalTo: OPUMLLiteralInteger.
+			self assert: eachEnd upperValue class identicalTo: OPUMLLiteralUnlimitedNatural ].
+
+	composition memberEnds first upperValue value: '*'.
+	xmiString := OPUMLXMIWriter toString: controller transformedModel.
+	reloadedPackage := OPUMLXMIReader readFrom: xmiString readStream.
+	reloadedAssociation := reloadedPackage packagedElements detect: [ :each | each isKindOf: OPUMLAssociation ].
+	self assert: reloadedAssociation memberEnds first upperValue class identicalTo: OPUMLLiteralUnlimitedNatural.
+	self assert: reloadedAssociation memberEnds first upperValue value equals: '*'
+]
+
+{ #category : 'tests' }
 OntoUMLTransformCompositionTest >> testTransformCreatesNavigableAssociationFromGeneralToSpecific [
 
 	| controller generalClass specificClass transformedGeneral transformedSpecific generalization transformer resultComposition nonNavigableEnd navigableEnd validationWarnings |

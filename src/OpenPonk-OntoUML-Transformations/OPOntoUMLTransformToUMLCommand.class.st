@@ -40,5 +40,8 @@ OPOntoUMLTransformToUMLCommand >> defaultMenuItemName [
 OPOntoUMLTransformToUMLCommand >> execute [
 	"Transforms the active OntoUML model into plain UML."
 
-	(OPProject openOnModel: (OntoUMLTransformationController transformModel: self model)) showAllElementsInAllDiagrams
+	| transformedModel |
+	transformedModel := OntoUMLTransformationController transformModel: self model.
+	transformedModel ifNil: [ ^ self ].
+	(OPProject openOnModel: transformedModel) showAllElementsInAllDiagrams
 ]
