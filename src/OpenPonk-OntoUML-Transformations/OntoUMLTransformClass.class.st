@@ -33,6 +33,6 @@ OntoUMLTransformClass >> transform [
 	entityClass := self createClassFor: transformed.
 	alreadyRegistered ifFalse: [
 			controller addTransformationLinkBetween: transformed and: entityClass.
-			controller addElementToTransformedModel: entityClass ].
+			controller addTransformedElement: entityClass forOriginal: transformed ].
 	^ entityClass
 ]

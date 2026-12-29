@@ -188,6 +188,155 @@ OntoUMLTransformationControllerTest >> testTransformModelOmitsDerivationInBothPa
 ]
 
 { #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformModelPreservesNestedPackagesAndCrossPackageRelations [
+
+	| sourcePackage domainPackage subdomainPackage personClass adultClass carClass ownsAssociation crossAssociation genSet resultModel transformedDomain transformedSubdomain transformedPerson transformedAdult transformedCar transformedOwns transformedCross |
+	sourcePackage := OPUMLPackage new name: 'Root OntoUML'.
+	sourcePackage packagedElements add: OPUmlCommonTypesFactory new commonTypesPackage.
+	domainPackage := OPUMLPackage new
+		                 name: 'Domain';
+		                 visibility: OPUMLVisibilityKind public;
+		                 ownedComments: { (OPUMLComment new body: 'Domain package') };
+		                 yourself.
+	subdomainPackage := OPUMLPackage new
+		                    name: 'Vehicles';
+		                    yourself.
+	personClass := self newStereotypedClassNamed: 'Person' stereotype: OntoUMLKind new.
+	adultClass := self newStereotypedClassNamed: 'Adult' stereotype: OntoUMLSubKind new.
+	carClass := self newStereotypedClassNamed: 'Car' stereotype: OntoUMLKind new.
+	OPUMLGeneralization new
+		general: personClass;
+		specific: adultClass.
+	ownsAssociation := (self createAssociationFrom: personClass to: carClass with: OntoUMLMaterial new)
+		                   name: 'owns';
+		                   yourself.
+	crossAssociation := (self createAssociationFrom: adultClass to: carClass)
+		                    name: 'drives';
+		                    yourself.
+	genSet := self
+		          newDisjointGeneralizationSetNamed: 'personKinds'
+		          general: personClass
+		          specifics: { (self newStereotypedClassNamed: 'Driver' stereotype: OntoUMLRole new) }.
+	domainPackage packagedElements addAll: {
+			personClass.
+			adultClass.
+			genSet generalizations first specific.
+			genSet.
+			crossAssociation.
+			subdomainPackage }.
+	subdomainPackage packagedElements addAll: {
+			carClass.
+			ownsAssociation }.
+	sourcePackage packagedElements add: domainPackage.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+
+	self assert: resultModel nestedPackages size equals: 1.
+	transformedDomain := resultModel nestedPackages first.
+	self assert: transformedDomain name equals: 'Domain'.
+	self assert: transformedDomain visibility equals: OPUMLVisibilityKind public.
+	self assert: transformedDomain ownedComments first body equals: 'Domain package'.
+	self assert: transformedDomain nestedPackages size equals: 1.
+	transformedSubdomain := transformedDomain nestedPackages first.
+	self assert: transformedSubdomain name equals: 'Vehicles'.
+
+	self
+		assertCollection: (transformedDomain packagedElements select: [ :each | each isKindOf: OPUMLClass ] thenCollect: #name)
+		hasSameElements: #( 'Person' 'Adult' 'Driver' ).
+	self
+		assertCollection: (transformedSubdomain packagedElements select: [ :each | each isKindOf: OPUMLClass ] thenCollect: #name)
+		hasSameElements: #( 'Car' ).
+
+	transformedPerson := transformedDomain packagedElements detect: [ :each |
+		                     (each isKindOf: OPUMLClass) and: [ each name = 'Person' ] ].
+	transformedAdult := transformedDomain packagedElements detect: [ :each |
+		                    (each isKindOf: OPUMLClass) and: [ each name = 'Adult' ] ].
+	transformedCar := transformedSubdomain packagedElements detect: [ :each | (each isKindOf: OPUMLClass) and: [ each name = 'Car' ] ].
+	self assert: transformedAdult generalizations size equals: 1.
+	self assert: transformedAdult generalizations first general identicalTo: transformedPerson.
+
+	transformedCross := transformedDomain packagedElements detect: [ :each |
+		                    (each isKindOf: OPUMLAssociation) and: [ each name = 'drives' ] ].
+	self assert: transformedCross memberEnds first type identicalTo: transformedAdult.
+	self assert: transformedCross memberEnds second type identicalTo: transformedCar.
+
+	transformedOwns := transformedSubdomain packagedElements detect: [ :each |
+		                   (each isKindOf: OPUMLAssociation) and: [ each name = 'owns' ] ].
+	self assert: transformedOwns memberEnds first type identicalTo: transformedPerson.
+	self assert: transformedOwns memberEnds second type identicalTo: transformedCar.
+
+	self
+		assert:
+		(transformedDomain packagedElements count: [ :each | (each isKindOf: OPUMLAssociation) and: [ each name = 'personKinds - XOR' ] ])
+		equals: 1.
+	self assertEmpty: (self collectValidationWarningsIn: transformedDomain).
+	self assertEmpty: (self collectValidationWarningsIn: transformedSubdomain)
+]
+
+{ #category : 'tests' }
+OntoUMLTransformationControllerTest >> testTransformModelPreservesStandaloneEnumerationsAndAssociationsToEnumerations [
+
+	| sourcePackage subPackage orderClass statusEnum nestedEnum statusAssociation resultModel transformedOrder transformedStatus transformedAssociation transformedSub transformedNestedEnum |
+	sourcePackage := OPUMLPackage new name: 'Enum OntoUML'.
+	subPackage := OPUMLPackage new name: 'Catalog'.
+	orderClass := self newStereotypedClassNamed: 'Order' stereotype: OntoUMLKind new.
+	statusEnum := OPUMLEnumeration new
+		              name: 'OrderStatus';
+		              visibility: OPUMLVisibilityKind public;
+		              ownedComments: { (OPUMLComment new body: 'Order lifecycle status') };
+		              yourself.
+	statusEnum ownedLiterals
+		add: (OPUMLEnumerationLiteral new
+				 name: 'Open';
+				 yourself);
+		add: (OPUMLEnumerationLiteral new
+				 name: 'Closed';
+				 yourself).
+	nestedEnum := OPUMLEnumeration new
+		              name: 'Priority';
+		              yourself.
+	nestedEnum ownedLiterals add: (OPUMLEnumerationLiteral new
+			 name: 'High';
+			 yourself).
+	statusAssociation := (self createAssociationFrom: orderClass to: statusEnum)
+		                     name: 'hasStatus';
+		                     yourself.
+	subPackage packagedElements add: nestedEnum.
+	sourcePackage packagedElements addAll: {
+			orderClass.
+			statusEnum.
+			statusAssociation.
+			subPackage }.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+
+	transformedOrder := resultModel packagedElements detect: [ :each | (each isKindOf: OPUMLClass) and: [ each name = 'Order' ] ].
+	transformedStatus := resultModel packagedElements
+		                     detect: [ :each | (each isKindOf: OPUMLEnumeration) and: [ each name = 'OrderStatus' ] ]
+		                     ifNone: [ nil ].
+	self deny: transformedStatus identicalTo: nil.
+	self deny: transformedStatus identicalTo: statusEnum.
+	self assert: transformedStatus visibility equals: OPUMLVisibilityKind public.
+	self assert: transformedStatus ownedComments first body equals: 'Order lifecycle status'.
+	self assertCollection: (transformedStatus ownedLiterals collect: #name) hasSameElements: #( 'Open' 'Closed' ).
+
+	transformedAssociation := resultModel packagedElements
+		                          detect: [ :each | (each isKindOf: OPUMLAssociation) and: [ each name = 'hasStatus' ] ]
+		                          ifNone: [ nil ].
+	self deny: transformedAssociation identicalTo: nil.
+	self assert: transformedAssociation memberEnds first type identicalTo: transformedOrder.
+	self assert: transformedAssociation memberEnds second type identicalTo: transformedStatus.
+
+	transformedSub := resultModel nestedPackages detect: [ :each | each name = 'Catalog' ].
+	transformedNestedEnum := transformedSub packagedElements
+		                         detect: [ :each | (each isKindOf: OPUMLEnumeration) and: [ each name = 'Priority' ] ]
+		                         ifNone: [ nil ].
+	self deny: transformedNestedEnum identicalTo: nil.
+	self assertCollection: (transformedNestedEnum ownedLiterals collect: #name) hasSameElements: #( 'High' ).
+	self assertEmpty: (self collectValidationWarningsIn: resultModel)
+]
+
+{ #category : 'tests' }
 OntoUMLTransformationControllerTest >> testTransformModelSkipsAssociationTargetingSkippedDerivation [
 
 	| sourcePackage relatorClass endurantA endurantB materialAssociation derivationAssociation linkToDerivation resultModel transformedAssociations |

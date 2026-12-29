@@ -32,7 +32,7 @@ OntoUMLTransformAssociation >> transform [
 	| association |
 	association := self createAssociation.
 	controller addTransformationLinkBetween: transformed and: association.
-	controller addElementToTransformedModel: association.
+	controller addTransformedElement: association forOriginal: transformed.
 	^ association
 ]
 

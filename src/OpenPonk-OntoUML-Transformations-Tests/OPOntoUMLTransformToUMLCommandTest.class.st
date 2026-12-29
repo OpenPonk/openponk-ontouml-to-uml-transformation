@@ -179,3 +179,75 @@ OPOntoUMLTransformToUMLCommandTest >> testExecuteOpensWorkbenchOnTransformedMode
 			description: 'Showing all elements after transformation must clear undo history' ] ensure: [
 		self closeWindowsOpenedAfter: windowsBefore ]
 ]
+
+{ #category : 'tests' }
+OPOntoUMLTransformToUMLCommandTest >> testExecuteShowsNestedPackageAndEnumerationWhileHidingCustomCommonTypes [
+
+	| ontoUmlEditor umlPackage commonTypes currencyType domainPackage accountClass statusEnum statusAssoc windowsBefore workbenchesBefore toolContext command openedWorkbench diagramModels |
+	ontoUmlEditor := self openEditorWithOntoUmlPackage.
+	umlPackage := ontoUmlEditor diagramController model.
+	commonTypes := OPUmlCommonTypesFactory new commonTypesPackage.
+	currencyType := OPUMLDataType new
+		                name: 'Currency';
+		                yourself.
+	commonTypes packagedElements add: currencyType.
+	domainPackage := OPUMLPackage new
+		                 name: 'Finance';
+		                 yourself.
+	accountClass := OPUMLClass new
+		                name: 'Account';
+		                applyStereotype: OntoUMLKind new;
+		                yourself.
+	accountClass ownedAttributes add: (OPUMLProperty new
+			 name: 'currency';
+			 type: currencyType;
+			 yourself).
+	statusEnum := OPUMLEnumeration new
+		              name: 'AccountStatus';
+		              yourself.
+	statusEnum ownedLiterals add: (OPUMLEnumerationLiteral new
+			 name: 'Active';
+			 yourself).
+	statusAssoc := OPUMLAssociation new
+		               name: 'hasStatus';
+		               yourself.
+	statusAssoc memberEnds
+		add: (OPUMLProperty new
+				 type: accountClass;
+				 owningAssociation: statusAssoc;
+				 yourself);
+		add: (OPUMLProperty new
+				 type: statusEnum;
+				 owningAssociation: statusAssoc;
+				 yourself).
+	domainPackage packagedElements addAll: {
+			accountClass.
+			statusEnum.
+			statusAssoc }.
+	umlPackage packagedElements addAll: {
+			commonTypes.
+			domainPackage }.
+
+	windowsBefore := (self currentWorld submorphs select: [ :eachMorph | eachMorph isSystemWindow ]) asIdentitySet.
+	workbenchesBefore := OPWorkbench allInstances asIdentitySet.
+	[
+		toolContext := CmdSimpleToolContext for: ontoUmlEditor.
+		command := OPOntoUMLTransformToUMLCommand new.
+		command readParametersFromContext: toolContext.
+		command prepareFullExecutionInContext: toolContext.
+		command execute.
+
+		openedWorkbench := (OPWorkbench allInstances reject: [ :eachWorkbench | workbenchesBefore includes: eachWorkbench ]) first.
+		diagramModels := openedWorkbench focusedEditor diagramController controllers collect: #model.
+		self
+			assertCollection: (diagramModels select: [ :each | each isKindOf: OPUMLPackage ] thenCollect: #name)
+			hasSameElements: #( 'Finance' ).
+		self
+			assertCollection: (diagramModels select: [ :each | each isKindOf: OPUMLEnumeration ] thenCollect: #name)
+			hasSameElements: #( 'AccountStatus' ).
+		self
+			assertCollection: (diagramModels select: [ :each | each isKindOf: OPUMLAssociation ] thenCollect: #name)
+			hasSameElements: #( 'hasStatus' ).
+		self denyCollection: (diagramModels collect: #name) includesAny: { OPUmlCommonTypesFactory commonTypesPackageName } ] ensure: [
+		self closeWindowsOpenedAfter: windowsBefore ]
+]

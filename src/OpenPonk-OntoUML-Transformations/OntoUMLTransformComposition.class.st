@@ -33,8 +33,9 @@ OntoUMLTransformComposition >> createComposition [
 
 { #category : 'transforming' }
 OntoUMLTransformComposition >> transform [
+
 	| composition |
 	composition := self createComposition.
-	controller addElementToTransformedModel: composition.
-	^ composition.
+	controller addTransformedElement: composition forOriginal: transformed specific.
+	^ composition
 ]

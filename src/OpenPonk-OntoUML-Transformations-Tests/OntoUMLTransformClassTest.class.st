@@ -10,6 +10,38 @@ Class {
 }
 
 { #category : 'tests' }
+OntoUMLTransformClassTest >> testResolveTransformedTypeCopiesExternalEnumerationNotInSourcePackage [
+
+	| sourcePackage externalEnum personClass statusAttr resultModel transformedPerson transformedStatus |
+	sourcePackage := OPUMLPackage new name: 'ExternalEnumModel'.
+	externalEnum := OPUMLEnumeration new
+		                name: 'ExternalStatus';
+		                yourself.
+	externalEnum ownedLiterals add: (OPUMLEnumerationLiteral new
+			 name: 'Pending';
+			 yourself).
+	personClass := OPUMLClass new
+		               name: 'Person';
+		               applyStereotype: OntoUMLKind new;
+		               yourself.
+	statusAttr := OPUMLProperty new
+		              name: 'status';
+		              type: externalEnum;
+		              yourself.
+	personClass ownedAttributes add: statusAttr.
+	sourcePackage packagedElements add: personClass.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+	transformedPerson := resultModel packagedElements detect: [ :each | (each isKindOf: OPUMLClass) and: [ each name = 'Person' ] ].
+	transformedStatus := (transformedPerson ownedAttributes detect: [ :each | each name = 'status' ]) type.
+	self assert: transformedStatus class identicalTo: OPUMLEnumeration.
+	self deny: transformedStatus identicalTo: externalEnum.
+	self assert: transformedStatus name equals: 'ExternalStatus'.
+	self assertCollection: (transformedStatus ownedLiterals collect: #name) hasSameElements: #( 'Pending' ).
+	self assertCollection: resultModel packagedElements includesAll: { transformedStatus }
+]
+
+{ #category : 'tests' }
 OntoUMLTransformClassTest >> testTransformCopiesClassAttributesCommentsAndSkipsAssociationEnds [
 
 	| controller sourceClass sourceComment attributeProperty attributeComment lowerBound upperBound associationEnd resultClass copiedProperty |
@@ -117,6 +149,62 @@ OntoUMLTransformClassTest >> testTransformCopiesOperations [
 				validationWarnings add: warning messageText.
 				warning resume ].
 	self assertEmpty: validationWarnings
+]
+
+{ #category : 'tests' }
+OntoUMLTransformClassTest >> testTransformCustomCommonTypeProducesSystemCommonTypesPackageWithoutDuplicatingCanonicalTypes [
+
+	| sourcePackage commonTypes currencyType dateType accountClass currencyAttr dateAttr resultModel transformedCommonTypes transformedAccount transformedCurrencyAttr transformedDateAttr |
+	sourcePackage := OPUMLPackage new name: 'CustomCommonTypeModel'.
+	commonTypes := OPUmlCommonTypesFactory new commonTypesPackage.
+	currencyType := OPUMLDataType new
+		                name: 'Currency';
+		                yourself.
+	commonTypes packagedElements add: currencyType.
+	accountClass := OPUMLClass new
+		                name: 'Account';
+		                applyStereotype: OntoUMLKind new;
+		                yourself.
+	currencyAttr := OPUMLProperty new
+		                name: 'currency';
+		                type: currencyType;
+		                yourself.
+	accountClass ownedAttributes add: currencyAttr.
+	sourcePackage packagedElements addAll: {
+			commonTypes.
+			accountClass }.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+	transformedCommonTypes := resultModel nestedPackages detect: [ :each |
+		                          each name = OPUmlCommonTypesFactory commonTypesPackageName ].
+	self
+		assert: (OPUmlPackageViewModel new model: transformedCommonTypes) isSystemElement
+		description: 'Transformed CommonTypes with only custom types used must remain a hidden system package'.
+	self assert: (transformedCommonTypes packagedElements count: [ :each | each name = 'Currency' ]) equals: 1.
+	transformedAccount := resultModel packagedElements detect: [ :each | (each isKindOf: OPUMLClass) and: [ each name = 'Account' ] ].
+	transformedCurrencyAttr := transformedAccount ownedAttributes detect: [ :each | each name = 'currency' ].
+	self assert: transformedCurrencyAttr type package identicalTo: transformedCommonTypes.
+
+	dateType := commonTypes packagedElements detect: [ :each | each name = 'Date' ].
+	dateAttr := OPUMLProperty new
+		            name: 'openedOn';
+		            type: dateType;
+		            yourself.
+	accountClass ownedAttributes add: dateAttr.
+
+	resultModel := OntoUMLTransformationController transformModel: sourcePackage.
+	transformedCommonTypes := resultModel nestedPackages detect: [ :each |
+		                          each name = OPUmlCommonTypesFactory commonTypesPackageName ].
+	self
+		assert: (OPUmlPackageViewModel new model: transformedCommonTypes) isSystemElement
+		description: 'Transformed CommonTypes with canonical and custom types must remain a hidden system package'.
+	self assert: (transformedCommonTypes packagedElements count: [ :each | each name = 'Date' ]) equals: 1.
+	self assert: (transformedCommonTypes packagedElements count: [ :each | each name = 'Currency' ]) equals: 1.
+	transformedAccount := resultModel packagedElements detect: [ :each | (each isKindOf: OPUMLClass) and: [ each name = 'Account' ] ].
+	transformedDateAttr := transformedAccount ownedAttributes detect: [ :each | each name = 'openedOn' ].
+	self
+		assert: transformedDateAttr type
+		identicalTo: (transformedCommonTypes packagedElements detect: [ :each | each name = 'Date' ])
 ]
 
 { #category : 'tests' }

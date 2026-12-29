@@ -85,7 +85,7 @@ OntoUMLTransformGeneralizationSet >> combineUsingGeneralizationAndComposition: a
 { #category : 'private - transforming - generalization' }
 OntoUMLTransformGeneralizationSet >> createClassCombination [
 
-	| newClass results compositions |
+	| newClass results compositions generalClass |
 	results := OrderedCollection new.
 	newClass := OPUMLClass new.
 	newClass name: ''.
@@ -96,8 +96,9 @@ OntoUMLTransformGeneralizationSet >> createClassCombination [
 				                ifTrue: [ self combineClass: (elements at: i) with: newClass ]
 				                ifFalse: [ #(  ) ] ].
 	results addAll: compositions.
-	controller addElementToTransformedModel: newClass.
-	compositions do: [ :element | controller addElementToTransformedModel: element ].
+	generalClass := transformed first general.
+	controller addTransformedElement: newClass forOriginal: generalClass.
+	compositions do: [ :element | controller addTransformedElement: element forOriginal: generalClass ].
 	^ results
 ]
 
